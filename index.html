@@ -79,6 +79,12 @@
     color:#f3e7c9;font-size:clamp(12px,3.3vmin,18px);letter-spacing:.09em;white-space:nowrap;
     box-shadow:0 3px 12px rgba(0,0,0,.28);touch-action:none;}
   .puzzle-progress.done{background:rgba(139,111,71,.92);border-color:#f0d9a0;}
+  .puzzle-instruction{position:absolute;left:12%;top:58.7%;width:76%;height:5.4%;z-index:21;
+    display:flex;align-items:center;justify-content:center;border-radius:10px;
+    background:rgba(247,240,222,.97);color:#4b3522;
+    font-size:clamp(11px,3.05vmin,16px);letter-spacing:.04em;white-space:nowrap;
+    box-shadow:0 3px 8px rgba(69,42,22,.08);}
+  .puzzle-instruction strong{font-weight:700;color:#8e4e35;margin-left:.35em;}
   .puzzle-hint-btn{position:absolute;right:3.8%;top:12.9%;z-index:22;
     padding:1.2% 3.4%;border-radius:24px;border:1px solid rgba(216,184,120,.85);
     background:rgba(58,46,34,.76);color:#f3e7c9;font:inherit;
@@ -127,7 +133,6 @@
   .puzzle-finish-btn:disabled{opacity:.42;filter:saturate(.55);}
   .puzzle-finish-btn.ready{opacity:1;filter:none;animation:finishReady .35s ease;}
   @keyframes finishReady{from{opacity:.55;transform:translateY(4px);}to{opacity:1;transform:none;}}
-
   /* ========== 成功 / 提示浮层 ========== */
   .toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:40;
     padding:2.5% 6%;background:rgba(58,46,34,.9);color:#f3e7c9;border:1.5px solid #d8b878;
@@ -270,6 +275,7 @@
       <div class="puzzle-board" id="puzzleBoard">
         <div class="puzzle-progress" id="puzzleProgress">拼合 0 / 9</div>
       </div>
+      <div class="puzzle-instruction">拖动下方拼图块 · <strong>轻点旋转碎片</strong></div>
       <button class="puzzle-hint-btn" id="puzzleHintBtn" type="button">观察线索</button>
       <div class="puzzle-finish" id="puzzleFinish" role="dialog" aria-modal="true" aria-labelledby="puzzleFinishTitle">
         <div class="puzzle-finish-panel">
@@ -519,7 +525,7 @@ const RELICS = [
     puzzle:{
       page:'assets/r6-p26-puzzle.jpg?v=10',
       scattered:true,
-      hintLabel:'观察纹理', finishAction:'wear',
+      hintLabel:'观察纹理',
       boardRect:{left:15.5, top:17.1, width:70.4, height:37.5},
       pieces:[
         /* 以左下角为原点：y3 为上排，y1 为下排 */
@@ -815,8 +821,13 @@ function startPuzzle(){
           progress.textContent='拼合完成';
           progress.classList.add('done');
           SFX.light();
-          toast(cfg.finishAction==='thread'?'断口已经吻合':'修复已连成一体','s-puzzle');
-          setTimeout(()=>{ if(state.page==='puzzle') showPuzzleFinish(cfg.finishAction); },650);
+          if(cfg.finishAction==='thread'){
+            toast('断口已经吻合','s-puzzle');
+            setTimeout(()=>{ if(state.page==='puzzle') showPuzzleFinish(cfg.finishAction); },650);
+          }else{
+            toast('拼合完成，正在前往知识卡片','s-puzzle');
+            setTimeout(()=>{ if(state.page==='puzzle') go('archive'); },900);
+          }
         }
       }else{
         applyRotation();
@@ -852,23 +863,17 @@ function showPuzzleFinish(action){
   const knob=$('puzzleActionKnob');
   const actionHint=$('puzzleActionHint');
   const next=$('puzzleFinishBtn');
-  const thread=action==='thread';
-
-  title.textContent=thread?'复原只是第一步':'刃口还藏着线索';
-  copy.textContent=thread
-    ?'拖动绳线穿过蚌器圆孔，完成这件饰品的最后一步。'
-    :'沿角铲刃口缓慢拖动，显现长期使用留下的磨损纹。';
-  knob.textContent=thread?'➜':'✎';
-  actionHint.textContent=thread?'按住圆点，把绳线拖过圆孔':'按住修复笔，沿刃口拖动';
+  title.textContent='复原只是第一步';
+  copy.textContent='拖动绳线穿过蚌器圆孔，完成这件饰品的最后一步。';
+  knob.textContent='➜';
+  actionHint.textContent='按住圆点，把绳线拖过圆孔';
   track.style.setProperty('--action','0%');
   track.style.setProperty('--knob','6%');
   knob.style.left='6%';
   track.classList.remove('action-complete','wear');
-  track.classList.toggle('wear',!thread);
   next.disabled=true;
   next.classList.remove('ready');
   finish.classList.remove('wear');
-  finish.classList.toggle('wear',!thread);
   finish.classList.add('show');
 
   let dragging=false, completed=false;
@@ -883,7 +888,7 @@ function showPuzzleFinish(action){
       completed=true;
       dragging=false;
       track.classList.add('action-complete');
-      actionHint.textContent=thread?'绳线已经穿过圆孔':'发现长期使用留下的磨损痕';
+      actionHint.textContent='绳线已经穿过圆孔';
       next.disabled=false;
       next.classList.add('ready');
       SFX.reveal();
